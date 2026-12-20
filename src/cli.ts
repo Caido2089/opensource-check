@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { review, advice, fieldText } from './review.js'
+import type { Dependency } from './dependencies.js'
 import { compare, readBaseline } from './baseline.js'
 import { parseArgs } from 'node:util'
 import { local, remote, encodePath } from './files.js'
@@ -19,12 +21,13 @@ async function main() {
       baseline: { type: 'string' },
       application: { type: 'boolean' },
       'fail-on-new-dependency': { type: 'boolean' },
+      'fail-on-license-change': { type: 'boolean' },
       'min-confidence': { type: 'string', default: 'low' },
     },
   })
   if (v.help)
     return console.log(
-      'opensource-check [DIRECTORY | github.com/OWNER/REPO] [--json | --badge | --html | --terminal] [--fail-on "Telemetry,External API"] [--strict] [--application] [--baseline report.json] [--fail-on-new-dependency] [--min-confidence low|medium|high]\nCategories: ' +
+      'opensource-check [DIRECTORY | github.com/OWNER/REPO] [--json | --badge | --html | --terminal] [--fail-on "Telemetry,External API"] [--strict] [--application] [--baseline report.json] [--fail-on-new-dependency] [--fail-on-license-change] [--min-confidence low|medium|high]\nCategories: ' +
         categories.join(', '),
     )
   if (
@@ -38,6 +41,8 @@ async function main() {
     throw Error('Unknown policy category. See --help.')
   if (v['fail-on-new-dependency'] && !v.baseline)
     throw Error('--fail-on-new-dependency requires --baseline')
+  if (v['fail-on-license-change'] && !v.baseline)
+    throw Error('--fail-on-license-change requires --baseline')
   if (v.baseline !== undefined && !v.baseline)
     throw Error('Expected a baseline path')
   const before = v.baseline ? readBaseline(v.baseline) : undefined
@@ -53,40 +58,45 @@ async function main() {
   const report = analyze(files, base, v.application)
   const { findings, unknown, dependencies, warnings } = report
   const scanned = files.length
-  const levels = ['low', 'medium', 'high']
-  const threshold = levels.indexOf(v['min-confidence'])
-  if (threshold < 0) throw Error('Expected low, medium or high confidence')
   const complete = !skipped && !warnings.length
   const delta = v.baseline
-    ? compare(before, { findings, dependencies, complete, scope })
+    ? compare(before, { findings, dependencies, complete, scope, base })
     : undefined
   const fresh = new Set(delta?.added ?? [])
-  const addedDeps = new Set(delta?.introduced ?? [])
-  const changes = new Set(delta?.changed ?? [])
+  const {
+    signals: violations,
+    changes,
+    introduced: addedDeps,
+    blocked,
+    total,
+    breakdown,
+  } = review(findings, delta, {
+    categories: policy,
+    confidence: v['min-confidence'],
+    newDependency: !!v['fail-on-new-dependency'],
+    licenseChange: !!v['fail-on-license-change'],
+  })
+  const reference = (d: Dependency) => d.metadata ?? d
+  const dependencyText = (d: Dependency) =>
+    'Version ' +
+    fieldText(changes.get(d), d, 'version') +
+    ' • License ' +
+    fieldText(changes.get(d), d, 'license')
   const headline = delta
     ? 'Baseline' +
       (delta.partial ? ' (partial coverage)' : '') +
-      ' • ' +
+      ' • New signals ' +
       delta.added.length +
-      (delta.added.length === 1 ? ' new signal • ' : ' new signals • ') +
-      delta.missing +
-      ' no longer seen • ' +
+      ' • New paths ' +
       delta.introduced.length +
-      (delta.introduced.length === 1
-        ? ' new dependency path • '
-        : ' new dependency paths • ') +
+      ' • Metadata changes ' +
       delta.changed.length +
-      (delta.changed.length === 1
-        ? ' version/license change • '
-        : ' version/license changes • ') +
+      ' • No longer seen ' +
+      delta.missing +
+      ' signals, ' +
       delta.absent +
-      (delta.absent === 1 ? ' path no longer seen' : ' paths no longer seen')
+      ' paths'
     : ''
-  const violations = (delta?.added ?? findings).filter(
-    (f) =>
-      levels.indexOf(f.confidence) >= threshold &&
-      policy.includes(f.category.toLowerCase()),
-  )
   const loc = (file: string, line: number) => plain(file) + ':' + line
   const chain = (d: (typeof dependencies)[number]) =>
     [...d.via, d.name].join(' → ')
@@ -100,7 +110,8 @@ async function main() {
           skipped,
           base,
           complete,
-          policyMatches: violations.length,
+          policyMatches: total,
+          policyBreakdown: breakdown,
           minConfidence: v['min-confidence'],
           ...report,
         },
@@ -112,11 +123,13 @@ async function main() {
   else if (v.html) {
     const rows: Row[] = findings.map((f) => ({
       tag: f.category,
+      changed: fresh.has(f),
+      blocked: violations.has(f),
       title: (fresh.has(f) ? 'NEW · ' : '') + f.signal,
       detail: 'Evidence confidence: ' + f.confidence,
       location: loc(f.file, f.line),
       link: f.link,
-      tone: violations.includes(f) ? 'warn' : 'neutral',
+      tone: violations.has(f) ? 'warn' : 'neutral',
     }))
     for (const w of warnings)
       rows.unshift({
@@ -137,30 +150,47 @@ async function main() {
     for (const d of dependencies)
       rows.push({
         tag: 'Dependencies',
+        changed: addedDeps.has(d) || changes.has(d),
+        blocked: blocked.has(d),
         title:
           (addedDeps.has(d) ? 'NEW · ' : changes.has(d) ? 'CHANGED · ' : '') +
           chain(d),
-        detail: d.scope + ' • Version ' + d.version + ' • License ' + d.license,
-        location: loc(d.file, d.line),
-        link: (base || './') + encodePath(d.file) + '#L' + d.line,
-        tone: 'neutral',
+        detail: [d.scope, dependencyText(d), advice(changes.get(d))]
+          .filter(Boolean)
+          .join(' • '),
+        location: loc(reference(d).file, reference(d).line),
+        link:
+          (base || './') +
+          encodePath(reference(d).file) +
+          '#L' +
+          reference(d).line,
+        tone: blocked.has(d)
+          ? 'warn'
+          : changes.has(d) || addedDeps.has(d)
+            ? 'good'
+            : 'neutral',
       })
     console.log(
       page(
-        'Source report',
+        delta ? 'Dependency review' : 'Source report',
         'opensource-check / ' + (match ? match[1] : 'local scan'),
         (headline ? headline + '. ' : '') +
           skipped +
           ' matching files skipped. ' +
-          violations.length +
-          ' policy matches. Confidence refers to a reference, not a requirement. Check how the feature is used.',
+          total +
+          (total === 1 ? ' policy match.' : ' policy matches.') +
+          ' Review references before drawing conclusions about runtime behavior.',
         [
           ['Files', scanned],
           ['Signals', findings.length],
           ['Unknown areas', unknown.length],
           ['Dependencies', dependencies.length],
         ],
-        rows,
+        rows.sort(
+          (a, b) =>
+            Number(!!b.blocked) - Number(!!a.blocked) ||
+            Number(!!b.changed) - Number(!!a.changed),
+        ),
       ),
     )
   } else if (v.terminal) {
@@ -172,8 +202,8 @@ async function main() {
       'skipped •',
       dependencies.length,
       'dependencies •',
-      violations.length,
-      'policy matches',
+      total,
+      total === 1 ? 'policy match' : 'policy matches',
     )
     if (delta) {
       console.log(headline)
@@ -181,8 +211,10 @@ async function main() {
         console.log(
           addedDeps.has(d) ? 'NEW' : 'CHANGED',
           chain(d),
-          d.version,
-          loc(d.file, d.line),
+          dependencyText(d),
+          loc(reference(d).file, reference(d).line),
+          advice(changes.get(d)),
+          blocked.has(d) ? ' [POLICY]' : '',
         )
     }
     for (const c of categories) {
@@ -191,7 +223,7 @@ async function main() {
       for (const f of rows)
         console.log(
           ' ',
-          paint(f.confidence.padEnd(6), violations.includes(f) ? 31 : 33),
+          paint(f.confidence.padEnd(6), violations.has(f) ? 31 : 33),
           (fresh.has(f) ? 'NEW · ' : '') + f.signal,
           ' · ',
           loc(f.file, f.line),
@@ -209,7 +241,7 @@ async function main() {
       ),
     )
     if (delta) console.log('\n' + headline)
-    console.log('\nPolicy matches: ' + violations.length)
+    console.log('\nPolicy matches: ' + total)
     for (const w of warnings) console.log('\nReview: ' + encodePath(w))
     if (dependencies.length) {
       console.log(
@@ -219,28 +251,25 @@ async function main() {
         console.log(
           '| ' +
             (addedDeps.has(d) ? 'NEW · ' : changes.has(d) ? 'CHANGED · ' : '') +
+            (blocked.has(d) ? '**POLICY** · ' : '') +
             chain(d) +
             ' | ' +
             d.scope +
             ' | ' +
-            d.version +
+            fieldText(changes.get(d), d, 'version') +
             ' | ' +
-            d.license +
+            fieldText(changes.get(d), d, 'license') +
             ' | [source](' +
             (base || './') +
-            encodePath(d.file) +
+            encodePath(reference(d).file) +
             '#L' +
-            d.line +
+            reference(d).line +
             ') |',
         )
     }
   }
   if (v.strict && (!complete || delta?.partial)) process.exitCode = 2
-  else if (
-    violations.length ||
-    (v['fail-on-new-dependency'] && delta?.introduced.length)
-  )
-    process.exitCode = 1
+  else if (total) process.exitCode = 1
 }
 main().catch((e) => {
   console.error(plain(e.message))

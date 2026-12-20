@@ -1,0 +1,31 @@
+{
+  "scope": "all",
+  "scanned": 2,
+  "skipped": 0,
+  "base": "",
+  "complete": true,
+  "policyMatches": 0,
+  "minConfidence": "low",
+  "findings": [],
+  "dependencies": [
+    {
+      "name": "demo-ui",
+      "scope": "dependencies",
+      "via": [],
+      "version": "0.9.0",
+      "license": "Apache-2.0",
+      "file": "package.json",
+      "line": 5
+    }
+  ],
+  "warnings": [],
+  "unknown": [
+    "License",
+    "Self-hosting",
+    "Offline",
+    "Cloud",
+    "External API",
+    "Telemetry",
+    "Commercial features"
+  ]
+}

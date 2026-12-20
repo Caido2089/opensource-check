@@ -7,6 +7,7 @@ type Data = {
   dependencies: Dependency[]
   complete: boolean
   scope?: string
+  base?: string
 }
 function validate(value: unknown): asserts value is Data {
   const invalid = () => {
@@ -17,7 +18,8 @@ function validate(value: unknown): asserts value is Data {
   if (
     typeof x.complete !== 'boolean' ||
     !Array.isArray(x.findings) ||
-    !Array.isArray(x.dependencies)
+    !Array.isArray(x.dependencies) ||
+    (x.base !== undefined && typeof x.base !== 'string')
   )
     invalid()
   for (const f of x.findings) {
@@ -36,6 +38,7 @@ function validate(value: unknown): asserts value is Data {
       ![d.name, d.file, d.version, d.license, d.scope].every(
         (v) => typeof v === 'string',
       ) ||
+      ![d.version, d.license].every((s) => /^[\w.()+ -]{1,100}$/.test(s)) ||
       !Array.isArray(d.via) ||
       !d.via.every((v) => typeof v === 'string')
     )
@@ -61,43 +64,71 @@ export function compare(before: unknown, current: Data) {
   validate(before)
   if ((before.scope ?? 'all') !== (current.scope ?? 'all'))
     throw Error('Scan scope differs from the baseline')
+  if (
+    before.base &&
+    current.base &&
+    before.base.split('/blob/')[0].toLowerCase() !==
+      current.base.split('/blob/')[0].toLowerCase()
+  )
+    throw Error('GitHub repositories differ from the baseline')
   const oldKeys = new Set(before.findings.map(evidenceKey))
   const currentKeys = new Set(current.findings.map(evidenceKey))
   const added = current.findings.filter((f) => !oldKeys.has(evidenceKey(f)))
   const missing = before.findings.filter(
     (f) => !currentKeys.has(evidenceKey(f)),
   ).length
-  // Match exact versions first to avoid false upgrades when duplicate paths reorder.
-  const buckets = new Map<string, Dependency[]>()
-  for (const dep of before.dependencies) {
-    const key = packageKey(dep)
-    if (!buckets.has(key)) buckets.set(key, [])
-    buckets.get(key)!.push(dep)
+  // Pair equal metadata first. Map lookups avoid rescanning long lists of duplicates.
+  const pools = new Map<string, Map<string, Dependency[]>>()
+  for (const d of before.dependencies) {
+    const id = packageKey(d),
+      fingerprint = details(d)
+    if (!pools.has(id)) pools.set(id, new Map())
+    const versions = pools.get(id)!
+    if (!versions.has(fingerprint)) versions.set(fingerprint, [])
+    versions.get(fingerprint)!.push(d)
   }
-  const unmatched: Dependency[] = []
-  for (const dep of current.dependencies) {
-    const entries = buckets.get(packageKey(dep))
-    const idx = entries?.findIndex((old) => details(old) === details(dep)) ?? -1
-    if (idx < 0) unmatched.push(dep)
-    else entries!.splice(idx, 1)
-  }
+  const unmatched = current.dependencies.filter(
+    (d) => !pools.get(packageKey(d))?.get(details(d))?.pop(),
+  )
+  const left = new Map(
+    [...pools].map(([key, byDetails]) => [key, [...byDetails.values()].flat()]),
+  )
   const introduced: Dependency[] = [],
     changed: Dependency[] = []
+  const transitions: Transition[] = []
   for (const dep of unmatched) {
-    const previous = buckets.get(packageKey(dep))?.pop()
-    if (previous) changed.push(dep)
-    else introduced.push(dep)
+    const previous = left.get(packageKey(dep))?.pop()
+    if (!previous) {
+      introduced.push(dep)
+      continue
+    }
+    changed.push(dep)
+    const fields = (['version', 'license'] as const).filter(
+      (k) => previous[k] !== dep[k],
+    )
+    const licenseReview =
+      fields.includes('license') && previous.license !== 'UNKNOWN'
+    transitions.push({
+      dependency: dep,
+      previous: { version: previous.version, license: previous.license },
+      fields,
+      licenseReview,
+    })
   }
-  const absent = [...buckets.values()].reduce(
-    (sum, list) => sum + list.length,
-    0,
-  )
+  const absent = [...left.values()].reduce((sum, list) => sum + list.length, 0)
   return {
     added,
     missing,
     introduced,
     changed,
+    transitions,
     absent,
     partial: !before.complete || !current.complete,
   }
+}
+export type Transition = {
+  dependency: Dependency
+  previous: Pick<Dependency, 'version' | 'license'>
+  fields: ('version' | 'license')[]
+  licenseReview: boolean
 }

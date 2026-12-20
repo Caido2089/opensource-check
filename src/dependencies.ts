@@ -21,6 +21,7 @@ export type Dependency = {
   license: string
   file: string
   line: number
+  metadata?: { file: string; line: number }
 }
 export function identify(name: string) {
   if (
@@ -124,6 +125,9 @@ export function inventory(files: Input[], application = false) {
       if (key && seen.has(key)) continue
       if (key) seen.add(key)
       const pkg = key ? object(packages[key]) : {}
+      const metadataLine = key
+        ? parsed.get(lock)?.get('packages:' + key)
+        : undefined
       const transitive = via.length > 0
       const file = transitive ? lock : path
       const line =
@@ -143,6 +147,7 @@ export function inventory(files: Input[], application = false) {
               : undefined),
         ),
         license: label(pkg.license),
+        metadata: metadataLine ? { file: lock, line: metadataLine } : undefined,
         file,
         line,
       })

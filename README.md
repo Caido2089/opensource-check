@@ -24,6 +24,16 @@ npm run demo
 
 Tests compile the TypeScript sources. For a build alone, use `npm run build`. Open [demo.html](demo.html) locally to explore a sample report. The HTML has built-in search and filters and makes no requests when loaded.
 
+## Try a dependency review
+
+Run `npm run demo:review` to compare a [saved example](examples/approved.json) with the [current lockfile](examples/dependency-tree/package-lock.json#L10). The synthetic package `demo-ui` moves from 0.9.0 to 1.0.0, its license label changes from Apache-2.0 to MIT, and a telemetry library enters the graph through it. The CLI shows both values and the package path. For npm dependencies, the report points to the lock entry when available. The declaration location remains in JSON.
+
+```sh
+node dist/cli.js examples/dependency-tree --baseline examples/approved.json --fail-on-license-change --fail-on Telemetry --html > review.html
+```
+
+This example deliberately exits 1 after writing the report. Open the file locally. **Changes** shows new evidence and new or changed dependency paths. **Policy matches** narrows the list to entries that triggered your rules. Combine either view with category and keyword filters.
+
 ## Review a change without re-flagging known dependencies
 
 Save a JSON report from a trusted checkout. After changing files, run the second command from the same directory. Keep the approved baseline under review and use matching scan scopes.
@@ -41,7 +51,7 @@ node dist/cli.js . --application --baseline approved.json --fail-on Telemetry --
 | The version or license changed on a known path | Reported as CHANGED, independent of the new-path rule |
 | An item disappears from a partial report | Counted as no longer seen. Removal is unconfirmed |
 
-`--baseline` compares the file, category, signal and confidence of each finding. A dependency path includes the manifest, scope, parent chain and package name. A renamed file can therefore trigger review. The JSON `delta` contains new findings and dependencies, changed dependencies and missing counts. Incomplete scans are marked partial. Add `--strict` to fail on partial coverage on either side. Use JSON from this CLI, up to 32 MiB. The same repository and revision history are your responsibility.
+`--baseline` compares the file, category, signal and confidence of each finding. A dependency path includes the manifest, scope, parent chain and package name. A renamed file can therefore trigger review. The JSON `delta` contains new findings and dependencies, changed dependencies and missing counts. Incomplete scans are marked partial. Add `--strict` to fail on partial coverage on either side. Use JSON from this CLI, up to 32 MiB. The CLI rejects mismatched repositories when both reports use GitHub URLs. When comparing local directories, verify that both scans describe the same project.
 
 `--application` omits common test, sample, benchmark and fixture paths, npm dev roots and Cargo development dependencies. It keeps documentation and optional packages. It approximates the application scope and does not model deployment. A dependency still reachable from a runtime root remains in scope.
 
@@ -71,6 +81,12 @@ Use one output mode. The default target is the current directory. Markdown links
 
 `--fail-on` accepts a comma-separated list of License, Self-hosting, Offline, Cloud, External API, Telemetry and Commercial features. Any matching evidence triggers exit 1 by default. Add `--min-confidence high` to gate only high-confidence evidence or `--min-confidence medium` to include medium matches. All findings remain visible. Use this to request review. Exit 2 indicates an error, or skipped candidates and dependency warnings under `--strict`. Exit 2 takes precedence. Otherwise the command exits 0.
 
+### License and dependency rules
+
+`--fail-on-license-change` requires `--baseline`. It flags a different or missing license label on an already known dependency path. A newly documented label, a version-only update, or a new dependency alone does not trigger this rule. Use `--fail-on-new-dependency` for newly observed paths. A missing label may reflect incomplete data. Compare the underlying files before drawing conclusions.
+
+JSON preserves `delta.changed` and adds `delta.transitions` with the current dependency, previous metadata, changed fields and a license review flag. `policyMatches` totals matched signals, new dependency paths and license reviews. See `policyBreakdown` for separate counts. One package can trigger more than one rule.
+
 ## Confidence and coverage
 
 - **High** records a specific JS/TS import, supported SDK call, environment access or manifest declaration. A library may still be optional or disabled.
@@ -94,10 +110,10 @@ Root manifests and documentation take priority. File size limits are 256 KiB and
 
 ## Install from a local archive
 
-Download the CLI artifact from a successful GitHub Actions run and extract the ZIP, or run `npm pack` after installing the development dependencies. In another project run `npm install --save-dev ./path/to/opensource-check-0.4.0.tgz` and use `npx --no-install opensource-check --help`. The archive contains the compiled CLI. No global installation is needed.
+Download the CLI artifact from a successful GitHub Actions run and extract the ZIP, or run `npm pack` after installing the development dependencies. In another project run `npm install --save-dev ./path/to/opensource-check-0.5.0.tgz` and use `npx --no-install opensource-check --help`. The archive contains the compiled CLI. No global installation is needed.
 
 ## Contributing
 
 Run `npm test` before submitting a change. Include a small regression fixture, the expected CLI status and any report changes. The workflow in [.github/workflows/test.yml](.github/workflows/test.yml) runs on Windows and Linux with read-only repository permissions. Keep credentials, private paths and real customer data out of examples and issue reports.
 
-Version 0.4.0. Released under the [MIT License](LICENSE).
+Version 0.5.0. Released under the [MIT License](LICENSE).

@@ -1,25 +1,44 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Source report</title>
+<title>Dependency review</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f4ef;color:#192f34;font:16px/1.5 system-ui,sans-serif}
 main{max-width:1040px;margin:auto;padding:5vw 24px}header{border-top:5px solid #167662;padding-top:20px}small,code,b,select,input{font:14px/1.5 ui-monospace,Consolas,monospace}
 small{color:#116551;letter-spacing:1px;text-transform:uppercase}h1{font-size:clamp(30px,5vw,56px);letter-spacing:-.05em;margin:8px 0}
 p{color:#465a60;margin:5px 0 15px}.metrics,nav{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}
 section{flex:1;min-width:125px;background:#193b40;color:#effff9;padding:18px;border-radius:12px}strong{font-size:34px;display:block;font-variant-numeric:tabular-nums}
-article{display:grid;grid-template-columns:170px 1fr;border-top:1px solid #bac8c5;padding:20px 0;gap:12px;overflow-wrap:anywhere}
+button{font:inherit;border:1px solid #9cadab;border-radius:8px;color:#183a40;background:white;padding:8px 14px;cursor:pointer}button[aria-pressed=true]{color:white;background:#193b40}button:disabled{opacity:.55;cursor:default}.tabs{display:flex;flex-wrap:wrap;gap:8px}article[data-policy="1"]{border-left:4px solid #bb5117;padding-left:14px}article[data-policy="1"] b:after{content:" · POLICY";font-weight:bold}article{display:grid;grid-template-columns:205px 1fr;border-top:1px solid #bac8c5;padding:20px 0;gap:12px;overflow-wrap:anywhere}
 b{border-radius:6px;padding:4px 8px;display:inline-block;background:#dfe6ea}.good{background:#c9ebdc;color:#104c3f}.warn{background:#ffe0b6;color:#713d03}
 h2{font-size:18px;margin:0}a{color:#08685a}input,select{border:1px solid #9cadab;border-radius:8px;padding:10px;background:white;max-width:100%;color:inherit}input{flex:1;min-width:145px}output{align-self:center}
 [hidden]{display:none}@media(max-width:600px){article{grid-template-columns:1fr}}@media print{nav{display:none}article{break-inside:avoid}}
 </style></head><body><main>
-<header><small>opensource-check / local scan</small><h1>Source report</h1><p>Baseline • 1 new signal • 0 no longer seen • 2 new dependency paths • 0 version/license changes • 0 paths no longer seen. 0 matching files skipped. 0 policy matches. Confidence refers to a reference, not a requirement. Check how the feature is used.</p></header>
-<div class="metrics"><section>Files<strong>5</strong></section><section>Signals<strong>6</strong></section><section>Unknown areas<strong>2</strong></section><section>Dependencies<strong>2</strong></section></div>
-<nav><select aria-label="Filter by group"><option value="">All groups</option><option>Telemetry</option><option>License</option><option>Self-hosting</option><option>External API</option><option>Commercial features</option><option>Offline</option><option>Cloud</option><option>Dependencies</option></select>
-<input type="search" aria-label="Search results" placeholder="Search files or findings"><output aria-live="polite"></output></nav>
-<article data-group="Telemetry"><div><b class="neutral">Telemetry</b></div><div><h2>NEW · Transitive via demo-ui → posthog-js</h2><p>Evidence confidence: medium</p><code>dependency-tree/package-lock.json:17</code></div></article><article data-group="Telemetry"><div><b class="neutral">Telemetry</b></div><div><h2>Import: posthog-js</h2><p>Evidence confidence: high</p><code>widget/app.js:2</code></div></article><article data-group="License"><div><b class="neutral">License</b></div><div><h2>Manifest: MIT</h2><p>Evidence confidence: high</p><code>widget/package.json:1</code></div></article><article data-group="Self-hosting"><div><b class="neutral">Self-hosting</b></div><div><h2>Compose command</h2><p>Evidence confidence: low</p><code>widget/README.md:3</code></div></article><article data-group="External API"><div><b class="neutral">External API</b></div><div><h2>Provider key reference</h2><p>Evidence confidence: low</p><code>widget/README.md:4</code></div></article><article data-group="Commercial features"><div><b class="neutral">Commercial features</b></div><div><h2>Paid tier mentioned</h2><p>Evidence confidence: low</p><code>widget/README.md:5</code></div></article><article data-group="Offline"><div><b class="neutral">Offline</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-group="Cloud"><div><b class="neutral">Cloud</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-group="Dependencies"><div><b class="neutral">Dependencies</b></div><div><h2>NEW · demo-ui</h2><p>dependencies • Version 1.0.0 • License MIT</p><code>dependency-tree/package.json:5</code></div></article><article data-group="Dependencies"><div><b class="neutral">Dependencies</b></div><div><h2>NEW · demo-ui → posthog-js</h2><p>dependencies • Version 1.0.0 • License UNKNOWN</p><code>dependency-tree/package-lock.json:17</code></div></article>
+<header><small>opensource-check / local scan</small><h1>Dependency review</h1><p>Baseline • New signals 1 • New paths 1 • Metadata changes 1 • No longer seen 0 signals, 0 paths. 0 matching files skipped. 2 policy matches. Review references before drawing conclusions about runtime behavior.</p></header>
+<div class="metrics"><section>Files<strong>2</strong></section><section>Signals<strong>1</strong></section><section>Unknown areas<strong>6</strong></section><section>Dependencies<strong>2</strong></section></div>
+<div class="tabs" role="group" aria-label="Review status"><button data-mode="all" aria-pressed="true">All results</button><button data-mode="changes" aria-pressed="false" >Changes (3)</button><button data-mode="policy" aria-pressed="false" >Policy matches (2)</button></div>
+<nav><select aria-label="Filter by group"><option value="">All groups</option><option>Telemetry</option><option>Dependencies</option><option>License</option><option>Self-hosting</option><option>Offline</option><option>Cloud</option><option>External API</option><option>Commercial features</option></select>
+<input type="search" aria-label="Search results" placeholder="Search files or findings"><output aria-live="polite"></output><button type="button" id="reset">Reset</button></nav><p id="empty" hidden>No results match these filters. Try a shorter search or reset the filters.</p>
+<article data-policy="1" data-changes="1" data-group="Telemetry"><div><b class="warn">Telemetry</b></div><div><h2>NEW · Transitive via demo-ui → posthog-js</h2><p>Evidence confidence: medium</p><code>package-lock.json:17</code></div></article><article data-policy="1" data-changes="1" data-group="Dependencies"><div><b class="warn">Dependencies</b></div><div><h2>CHANGED · demo-ui</h2><p>dependencies • Version 0.9.0 → 1.0.0 • License Apache-2.0 → MIT • The license label changed. Review the package terms before merging.</p><code>package-lock.json:10</code></div></article><article data-policy="0" data-changes="1" data-group="Dependencies"><div><b class="good">Dependencies</b></div><div><h2>NEW · demo-ui → posthog-js</h2><p>dependencies • Version 1.0.0 • License UNKNOWN</p><code>package-lock.json:17</code></div></article><article data-policy="0" data-changes="0" data-group="License"><div><b class="neutral">License</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-policy="0" data-changes="0" data-group="Self-hosting"><div><b class="neutral">Self-hosting</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-policy="0" data-changes="0" data-group="Offline"><div><b class="neutral">Offline</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-policy="0" data-changes="0" data-group="Cloud"><div><b class="neutral">Cloud</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-policy="0" data-changes="0" data-group="External API"><div><b class="neutral">External API</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-policy="0" data-changes="0" data-group="Commercial features"><div><b class="neutral">Commercial features</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article>
 </main><script>
 const select=document.querySelector('select'),search=document.querySelector('input'),rows=document.querySelectorAll('article');
-function update(){let n=0;for(const row of rows){row.hidden=!!(select.value&&row.dataset.group!==select.value)||!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase());if(!row.hidden)n++}document.querySelector('output').textContent=n+' / '+rows.length}
+const tabs=document.querySelectorAll('button[data-mode]')
+let mode='all'
+function update(){
+ const term=search.value.trim().toLowerCase()
+ let n=0
+ for(const row of rows){
+   row.hidden=(mode!=='all'&&row.dataset[mode]!=='1')||!!(select.value&&row.dataset.group!==select.value)||!row.textContent.toLowerCase().includes(term)
+   if(!row.hidden)n++
+ }
+ document.querySelector('output').textContent=n+' / '+rows.length
+ document.querySelector('#empty').hidden=n!==0
+}
+function activate(next){
+ mode=next
+ for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.mode===mode))
+ update()
+}
+for(const tab of tabs)tab.onclick=()=>activate(tab.dataset.mode)
+document.querySelector('#reset').onclick=()=>{select.value='';search.value='';activate('all')}
 select.onchange=search.oninput=update;update()
 </script></body></html>
