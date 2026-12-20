@@ -1,0 +1,26 @@
+{
+  "name": "opensource-check",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Inspect open source claims with file and line evidence",
+  "type": "module",
+  "bin": {
+    "opensource-check": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && node --test test/*.test.mjs",
+    "start": "node dist/cli.js",
+    "demo": "node dist/cli.js examples/widget"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.6"
+  },
+  "dependencies": {
+    "typescript": "5.9.3"
+  },
+  "license": "MIT"
+}

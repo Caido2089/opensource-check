@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Source report</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ef;color:#192f34;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:5vw 24px}header{border-top:5px solid #167662;padding-top:20px}small,code,b,select,input{font:14px/1.5 ui-monospace,Consolas,monospace}
+small{color:#116551;letter-spacing:1px;text-transform:uppercase}h1{font-size:clamp(30px,5vw,56px);letter-spacing:-.05em;margin:8px 0}
+p{color:#465a60;margin:5px 0 15px}.metrics,nav{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}
+section{flex:1;min-width:125px;background:#193b40;color:#effff9;padding:18px;border-radius:12px}strong{font-size:34px;display:block;font-variant-numeric:tabular-nums}
+article{display:grid;grid-template-columns:170px 1fr;border-top:1px solid #bac8c5;padding:20px 0;gap:12px;overflow-wrap:anywhere}
+b{border-radius:6px;padding:4px 8px;display:inline-block;background:#dfe6ea}.good{background:#c9ebdc;color:#104c3f}.warn{background:#ffe0b6;color:#713d03}
+h2{font-size:18px;margin:0}a{color:#08685a}input,select{border:1px solid #9cadab;border-radius:8px;padding:10px;background:white;max-width:100%;color:inherit}input{flex:1;min-width:145px}output{align-self:center}
+[hidden]{display:none}@media(max-width:600px){article{grid-template-columns:1fr}}@media print{nav{display:none}article{break-inside:avoid}}
+</style></head><body><main>
+<header><small>opensource-check / local scan</small><h1>Source report</h1><p>0 matching files skipped. 0 policy matches. Confidence refers to a reference, not a requirement. Check how the feature is used.</p></header>
+<div class="metrics"><section>Files<strong>5</strong></section><section>Signals<strong>6</strong></section><section>Unknown areas<strong>2</strong></section><section>Dependencies<strong>2</strong></section></div>
+<nav><select aria-label="Filter by group"><option value="">All groups</option><option>Telemetry</option><option>License</option><option>Self-hosting</option><option>External API</option><option>Commercial features</option><option>Offline</option><option>Cloud</option><option>Dependencies</option></select>
+<input type="search" aria-label="Search results" placeholder="Search files or findings"><output aria-live="polite"></output></nav>
+<article data-group="Telemetry"><div><b class="neutral">Telemetry</b></div><div><h2>Transitive via demo-ui → posthog-js</h2><p>Evidence confidence: medium</p><code>dependency-tree/package-lock.json:17</code></div></article><article data-group="Telemetry"><div><b class="neutral">Telemetry</b></div><div><h2>Import: posthog-js</h2><p>Evidence confidence: high</p><code>widget/app.js:2</code></div></article><article data-group="License"><div><b class="neutral">License</b></div><div><h2>Manifest: MIT</h2><p>Evidence confidence: high</p><code>widget/package.json:1</code></div></article><article data-group="Self-hosting"><div><b class="neutral">Self-hosting</b></div><div><h2>Compose command</h2><p>Evidence confidence: low</p><code>widget/README.md:3</code></div></article><article data-group="External API"><div><b class="neutral">External API</b></div><div><h2>Provider key reference</h2><p>Evidence confidence: low</p><code>widget/README.md:4</code></div></article><article data-group="Commercial features"><div><b class="neutral">Commercial features</b></div><div><h2>Paid tier mentioned</h2><p>Evidence confidence: low</p><code>widget/README.md:5</code></div></article><article data-group="Offline"><div><b class="neutral">Offline</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-group="Cloud"><div><b class="neutral">Cloud</b></div><div><h2>UNKNOWN</h2><p>No matching evidence in scanned files.</p><code></code></div></article><article data-group="Dependencies"><div><b class="neutral">Dependencies</b></div><div><h2>demo-ui</h2><p>dependencies • Version 1.0.0 • License MIT</p><code>dependency-tree/package.json:5</code></div></article><article data-group="Dependencies"><div><b class="neutral">Dependencies</b></div><div><h2>demo-ui → posthog-js</h2><p>dependencies • Version 1.0.0 • License UNKNOWN</p><code>dependency-tree/package-lock.json:17</code></div></article>
+</main><script>
+const select=document.querySelector('select'),search=document.querySelector('input'),rows=document.querySelectorAll('article');
+function update(){let n=0;for(const row of rows){row.hidden=!!(select.value&&row.dataset.group!==select.value)||!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase());if(!row.hidden)n++}document.querySelector('output').textContent=n+' / '+rows.length}
+select.onchange=search.oninput=update;update()
+</script></body></html>

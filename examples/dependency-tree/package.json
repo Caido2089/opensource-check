@@ -1,0 +1,7 @@
+{
+  "name": "fixture-only",
+  "private": true,
+  "dependencies": {
+    "demo-ui": "1.0.0"
+  }
+}
