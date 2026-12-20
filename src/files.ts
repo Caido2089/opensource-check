@@ -6,7 +6,17 @@ const maxFile = (path: string) =>
   path.endsWith('package-lock.json') ? 4 * 1024 * 1024 : maxBytes
 const ignored =
   /^(?:\.git|node_modules|dist|build|coverage|vendor|\.next|\.venv|target|__pycache__)$/i
-export function wanted(path: string) {
+export function wanted(path: string, application = false) {
+  if (
+    application &&
+    (/(^|\/)(?:examples?|demos?|tests?|__tests__|fixtures?|__fixtures__|samples?|benchmarks?)(\/|$)/i.test(
+      path,
+    ) ||
+      /\.(?:test|spec)\.[cm]?[jt]sx?$|(^|\/)test_.*\.py$|_test\.(py|go)$/i.test(
+        path,
+      ))
+  )
+    return false
   const parts = path.split('/')
   const name = parts.pop()!
   if (
@@ -30,13 +40,13 @@ function select(paths: string[], limit: number) {
     .slice(0, limit)
 }
 export type Input = { path: string; text: string }
-export function local(root: string) {
+export function local(root: string, application = false) {
   const paths: string[] = []
   function walk(dir: string) {
     for (const item of readdirSync(join(root, dir), { withFileTypes: true })) {
       const path = dir ? dir + '/' + item.name : item.name
       if (item.isDirectory() && !ignored.test(item.name)) walk(path)
-      if (item.isFile() && wanted(path)) paths.push(path)
+      if (item.isFile() && wanted(path, application)) paths.push(path)
     }
   }
   walk('')
@@ -74,7 +84,7 @@ async function get(url: string, limit = maxBytes) {
   }
   return Buffer.concat(chunks).toString('utf8')
 }
-export async function remote(repo: string) {
+export async function remote(repo: string, application = false) {
   if (
     !/^[a-z0-9_-]+\/[a-z0-9_.-]+$/i.test(repo) ||
     repo.endsWith('/.') ||
@@ -92,7 +102,7 @@ export async function remote(repo: string) {
       (f: { path: string; mode: string }) =>
         f.mode.startsWith('100') &&
         !f.path.split('/').some((s) => s === '.' || s === '..') &&
-        wanted(f.path),
+        wanted(f.path, application),
     )
     .map((f: { path: string }) => f.path)
   const queue = select(paths, 40)

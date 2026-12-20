@@ -104,9 +104,12 @@ const phrases = [
   ],
 ] as const
 
-export function analyze(files: Input[], base = '') {
+export function analyze(files: Input[], base = '', application = false) {
   const findings: Evidence[] = []
-  const { dependencies, warnings, manifests, parsed } = inventory(files)
+  const { dependencies, warnings, manifests, parsed } = inventory(
+    files,
+    application,
+  )
   const seen = new Set<string>()
   const recorder =
     (file: string): RecordHit =>

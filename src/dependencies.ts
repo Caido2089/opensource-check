@@ -78,7 +78,7 @@ function lines(input: Input) {
   visit(tree, '')
   return map
 }
-export function inventory(files: Input[]) {
+export function inventory(files: Input[], application = false) {
   const dependencies: Dependency[] = [],
     warnings: string[] = []
   const manifests = new Map<string, Manifest>()
@@ -102,7 +102,7 @@ export function inventory(files: Input[]) {
     const packages = object(manifests.get(lock)?.packages)
     if (manifests.has(lock) && !Object.hasOwn(packages, ''))
       warnings.push('Expected npm lock v2/v3 packages: ' + lock)
-    const queue = [...entries(manifest, true)].map(([name, scope]) => ({
+    const queue = [...entries(manifest, !application)].map(([name, scope]) => ({
       name,
       scope,
       parent: '',
@@ -134,7 +134,14 @@ export function inventory(files: Input[]) {
         name,
         scope,
         via,
-        version: label(pkg.version),
+        version: label(
+          pkg.version ??
+            (!parent &&
+            typeof object(manifest[scope])[name] === 'string' &&
+            /^\d+\.\d+\.\d+$/.test(String(object(manifest[scope])[name]))
+              ? object(manifest[scope])[name]
+              : undefined),
+        ),
         license: label(pkg.license),
         file,
         line,
@@ -176,5 +183,12 @@ export function inventory(files: Input[]) {
     }
   }
   otherManifests(files, dependencies, warnings)
-  return { dependencies, warnings, manifests, parsed }
+  return {
+    dependencies: application
+      ? dependencies.filter((d) => d.scope !== 'cargo.dev-dependencies')
+      : dependencies,
+    warnings,
+    manifests,
+    parsed,
+  }
 }

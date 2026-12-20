@@ -14,7 +14,7 @@
 
 ## Run locally
 
-Use Node.js 24 and npm in the root of this checkout. Use a checkout or install the local .tgz archive. Registry publication is disabled by default.
+Use Node.js 22.14+ or 24 and npm. Run these commands at the root of the checkout. The package is not published to the npm registry.
 
 ```sh
 npm ci --ignore-scripts
@@ -23,6 +23,27 @@ npm run demo
 ```
 
 Tests compile the TypeScript sources. For a build alone, use `npm run build`. Open [demo.html](demo.html) locally to explore a sample report. The HTML has built-in search and filters and makes no requests when loaded.
+
+## Review a change without re-flagging known dependencies
+
+Save a JSON report from a trusted checkout. After changing files, run the second command from the same directory. Keep the approved baseline under review and use matching scan scopes.
+
+```sh
+node dist/cli.js . --application --json > approved.json
+node dist/cli.js . --application --baseline approved.json --fail-on Telemetry --min-confidence medium --fail-on-new-dependency --terminal
+```
+
+| Change | Result |
+| --- | --- |
+| The same import moved down five lines | Existing evidence |
+| A telemetry SDK appears in another file | New evidence, evaluated by the category rule |
+| A new package or a new dependency path appears | Exit 1 with `--fail-on-new-dependency` |
+| The version or license changed on a known path | Reported as CHANGED, independent of the new-path rule |
+| An item disappears from a partial report | Counted as no longer seen. Removal is unconfirmed |
+
+`--baseline` compares the file, category, signal and confidence of each finding. A dependency path includes the manifest, scope, parent chain and package name. A renamed file can therefore trigger review. The JSON `delta` contains new findings and dependencies, changed dependencies and missing counts. Incomplete scans are marked partial. Add `--strict` to fail on partial coverage on either side. Use JSON from this CLI, up to 32 MiB. The same repository and revision history are your responsibility.
+
+`--application` omits common test, sample, benchmark and fixture paths, npm dev roots and Cargo development dependencies. It keeps documentation and optional packages. It approximates the application scope and does not model deployment. A dependency still reachable from a runtime root remains in scope.
 
 ## Scan a target
 
@@ -73,10 +94,10 @@ Root manifests and documentation take priority. File size limits are 256 KiB and
 
 ## Install from a local archive
 
-Run `npm pack` after installing the development dependencies. In another project run `npm install --save-dev ./path/to/opensource-check-0.3.0.tgz` and use `npx --no-install opensource-check --help`. The archive contains the compiled CLI. No global installation is needed.
+Download the CLI artifact from a successful GitHub Actions run and extract the ZIP, or run `npm pack` after installing the development dependencies. In another project run `npm install --save-dev ./path/to/opensource-check-0.4.0.tgz` and use `npx --no-install opensource-check --help`. The archive contains the compiled CLI. No global installation is needed.
 
 ## Contributing
 
 Run `npm test` before submitting a change. Include a small regression fixture, the expected CLI status and any report changes. The workflow in [.github/workflows/test.yml](.github/workflows/test.yml) runs on Windows and Linux with read-only repository permissions. Keep credentials, private paths and real customer data out of examples and issue reports.
 
-Version 0.3.0. Released under the [MIT License](LICENSE).
+Version 0.4.0. Released under the [MIT License](LICENSE).

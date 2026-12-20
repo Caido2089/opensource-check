@@ -1,8 +1,8 @@
 {
   "name": "opensource-check",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Inspect open source claims with file and line evidence",
+  "description": "Trace software dependencies and gate new source evidence in CI",
   "type": "module",
   "bin": {
     "opensource-check": "dist/cli.js"
