@@ -14,12 +14,12 @@ export function wanted(path: string) {
     (name.startsWith('.env') && name !== '.env.example')
   )
     return false
-  return /^(readme|license|licence|copying)(\..*)?$|^(package(?:-lock)?\.json|pyproject\.toml|requirements\.txt|dockerfile|\.env\.example|(?:docker-)?compose[\w.-]*\.ya?ml)$|(?<!\.min)\.(?:[cm]?[jt]sx?|py|go|rs|md)$/i.test(
+  return /^(readme|license|licence|copying)(\..*)?$|^(package(?:-lock)?\.json|pyproject\.toml|cargo\.toml|go\.mod|requirements\.txt|dockerfile|\.env\.example|(?:docker-)?compose[\w.-]*\.ya?ml)$|(?<!\.min)\.(?:[cm]?[jt]sx?|py|go|rs|md)$/i.test(
     name,
   )
 }
 const priority = (p: string) =>
-  /^(readme|license|licence|copying|package(?:-lock)?\.json|docker|compose|\.env\.example|pyproject|requirements)/i.test(
+  /^(readme|license|licence|copying|package(?:-lock)?\.json|docker|compose|\.env\.example|pyproject|cargo\.toml|go\.mod|requirements)/i.test(
     p,
   )
     ? 0

@@ -7,12 +7,20 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Smoke test the installable archive
+        shell: bash
+        run: |
+          npm pack --ignore-scripts
+          mkdir -p "$RUNNER_TEMP/consumer"
+          npm install --prefix "$RUNNER_TEMP/consumer" --ignore-scripts --no-audit --no-fund ./*.tgz
+          node "$RUNNER_TEMP/consumer/node_modules/opensource-check/dist/cli.js" examples/widget --json

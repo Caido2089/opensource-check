@@ -1,3 +1,4 @@
+import { otherManifests } from './ecosystems.js'
 import ts from 'typescript'
 import type { Input } from './files.js'
 
@@ -23,13 +24,13 @@ export type Dependency = {
 }
 export function identify(name: string) {
   if (
-    /^(?:@sentry\/|@segment\/analytics|posthog(?:-js|-node)?$|sentry-sdk$|mixpanel(?:-browser)?$)/i.test(
+    /^(?:@sentry\/|@segment\/analytics|posthog(?:-js|-node)?$|sentry-sdk$|sentry$|github\.com\/getsentry\/sentry-go$|github\.com\/posthog\/posthog-go(?:\/v\d+)?$|mixpanel(?:-browser)?$)/i.test(
       name,
     )
   )
     return 'Telemetry'
   if (
-    /^(?:openai|@anthropic-ai\/sdk|anthropic|@google\/genai|cohere-ai|groq-sdk)$/i.test(
+    /^(?:openai|async-openai|github\.com\/openai\/openai-go(?:\/v\d+)?|@anthropic-ai\/sdk|anthropic|@google\/genai|cohere-ai|groq-sdk)$/i.test(
       name,
     )
   )
@@ -174,5 +175,6 @@ export function inventory(files: Input[]) {
         })
     }
   }
+  otherManifests(files, dependencies, warnings)
   return { dependencies, warnings, manifests, parsed }
 }

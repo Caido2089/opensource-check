@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="288" viewBox="0 0 1040 288" role="img" aria-labelledby="title">
+<title id="title">Trace a telemetry dependency from demo-ui to posthog-js</title>
+<rect width="1040" height="288" fill="#10232d" rx="18"/>
+<g font-family="ui-monospace,Consolas,monospace" font-size="18" fill="#b9cfd2">
+<text x="40" y="46" fill="#90ebce" letter-spacing="3">SOURCE EVIDENCE   /   01</text>
+<text x="998" y="46" text-anchor="end">opensource-check</text>
+<path d="M40 72H1000" stroke="#38505a"/>
+<text x="40" y="119">DEPENDENCY PATH</text>
+<text x="40" y="171" fill="#fcfcf6" font-size="31">demo-ui → posthog-js</text>
+<text x="40" y="232">Source   package-lock.json</text>
+<path d="M633 103V244" stroke="#38505a"/>
+<text x="674" y="119">REVIEW AREA</text>
+<text x="674" y="179" fill="#90ebce" font-weight="bold" font-size="42">Telemetry</text>
+<text x="674" y="232">Transitive dependency</text></g></svg>

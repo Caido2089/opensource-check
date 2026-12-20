@@ -15,11 +15,12 @@ async function main() {
       help: { type: 'boolean' },
       'fail-on': { type: 'string' },
       strict: { type: 'boolean' },
+      'min-confidence': { type: 'string', default: 'low' },
     },
   })
   if (v.help)
     return console.log(
-      'opensource-check [DIRECTORY | github.com/OWNER/REPO] [--json | --badge | --html | --terminal] [--fail-on "Telemetry,External API"] [--strict]\nCategories: ' +
+      'opensource-check [DIRECTORY | github.com/OWNER/REPO] [--json | --badge | --html | --terminal] [--fail-on "Telemetry,External API"] [--strict] [--min-confidence low|medium|high]\nCategories: ' +
         categories.join(', '),
     )
   if (
@@ -42,8 +43,13 @@ async function main() {
   const report = analyze(files, base)
   const { findings, unknown, dependencies, warnings } = report
   const scanned = files.length
-  const violations = findings.filter((f) =>
-    policy.includes(f.category.toLowerCase()),
+  const levels = ['low', 'medium', 'high']
+  const threshold = levels.indexOf(v['min-confidence'])
+  if (threshold < 0) throw Error('Expected low, medium or high confidence')
+  const violations = findings.filter(
+    (f) =>
+      levels.indexOf(f.confidence) >= threshold &&
+      policy.includes(f.category.toLowerCase()),
   )
   const complete = !skipped && !warnings.length
   const loc = (file: string, line: number) => plain(file) + ':' + line
@@ -58,6 +64,7 @@ async function main() {
           base,
           complete,
           policyMatches: violations.length,
+          minConfidence: v['min-confidence'],
           ...report,
         },
         null,

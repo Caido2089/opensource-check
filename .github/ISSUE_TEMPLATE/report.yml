@@ -1,0 +1,16 @@
+name: Report a problem
+description: Help reproduce a missed case or an unexpected result
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal reproduction
+      description: Include the command, versions and a tiny example. Remove credentials, private paths and client data.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results
+    validations:
+      required: true

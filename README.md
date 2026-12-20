@@ -1,5 +1,9 @@
 # opensource-check
 
+[![Tests](https://github.com/Caido2089/opensource-check/actions/workflows/test.yml/badge.svg)](https://github.com/Caido2089/opensource-check/actions/workflows/test.yml) · [Benchmarks](BENCHMARKS.md) · [Report a problem](https://github.com/Caido2089/opensource-check/issues/new/choose)
+
+![Path to a telemetry dependency](docs/preview.svg)
+
 **What would it take to run this project yourself?** Inspect a checkout or public GitHub repository for license declarations, hosting instructions, provider keys, telemetry libraries and commercial features. Every match points to a file and line. The scanner never executes target code.
 
 | Example finding | Confidence | Evidence |
@@ -10,7 +14,7 @@
 
 ## Run locally
 
-Use Node.js 24 and npm in the root of this checkout. The package is private on purpose. No npm installation by package name is needed.
+Use Node.js 24 and npm in the root of this checkout. Use a checkout or install the local .tgz archive. Registry publication is disabled by default.
 
 ```sh
 npm ci --ignore-scripts
@@ -44,7 +48,7 @@ Use one output mode. The default target is the current directory. Markdown links
 
 ## CI policies
 
-`--fail-on` accepts a comma-separated list of License, Self-hosting, Offline, Cloud, External API, Telemetry and Commercial features. Any matching evidence, including low-confidence mentions, triggers exit 1. Use this to request review. Exit 2 indicates an error, or skipped candidates and dependency warnings under `--strict`. Exit 2 takes precedence. Otherwise the command exits 0.
+`--fail-on` accepts a comma-separated list of License, Self-hosting, Offline, Cloud, External API, Telemetry and Commercial features. Any matching evidence triggers exit 1 by default. Add `--min-confidence high` to gate only high-confidence evidence or `--min-confidence medium` to include medium matches. All findings remain visible. Use this to request review. Exit 2 indicates an error, or skipped candidates and dependency warnings under `--strict`. Exit 2 takes precedence. Otherwise the command exits 0.
 
 ## Confidence and coverage
 
@@ -59,7 +63,7 @@ The TypeScript parser distinguishes executable references from comments and ordi
 
 The [inventory](src/dependencies.ts) reads npm runtime, optional, peer and development declarations. Alongside a package-lock v2/v3 it walks reachable packages, resolves nested installations before hoisted ones and records the first path to each installation. The reported scope belongs to that path's direct dependency. Version and license fields come from lock metadata. Unresolved required references and unexpanded workspace links produce warnings. Traversal stops at 64 parent hops.
 
-Without a matching lock the npm inventory is direct only. Python requirements support simple direct entries and exact version pins. Other package managers, Python transitive resolution and registry lookups are outside this version. Coverage refers to the supported file set, even when JSON reports `complete: true`.
+Without a matching lock the npm inventory is direct only. Python requirements support simple direct entries and exact version pins. The scanner also reads direct entries from pyproject.toml (PEP 621 and Poetry), Cargo.toml (standard, build and dev tables) and go.mod require directives. Indirect Go entries are labeled. These parsers do not resolve non-npm graphs, workspaces, conditionals, replacement rules or version ranges. TOML evidence lines are approximate when the same name occurs more than once. No registry lookups are made. Coverage refers to the supported file set, even when JSON reports `complete: true`.
 
 ### Data access
 
@@ -67,8 +71,12 @@ Local scans read up to 500 matching files without network access. Remote scans r
 
 Root manifests and documentation take priority. File size limits are 256 KiB and 4 MiB for npm locks. Symlinks, common build folders and local .env files are excluded, except .env.example. See [selection rules](src/files.ts). Skipped counts apply to matching candidates beyond limits or unavailable blobs.
 
+## Install from a local archive
+
+Run `npm pack` after installing the development dependencies. In another project run `npm install --save-dev ./path/to/opensource-check-0.3.0.tgz` and use `npx --no-install opensource-check --help`. The archive contains the compiled CLI. No global installation is needed.
+
 ## Contributing
 
 Run `npm test` before submitting a change. Include a small regression fixture, the expected CLI status and any report changes. The workflow in [.github/workflows/test.yml](.github/workflows/test.yml) runs on Windows and Linux with read-only repository permissions. Keep credentials, private paths and real customer data out of examples and issue reports.
 
-Version 0.2.0. Released under the [MIT License](LICENSE).
+Version 0.3.0. Released under the [MIT License](LICENSE).

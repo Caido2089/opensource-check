@@ -1,6 +1,6 @@
 {
   "name": "opensource-check",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Inspect open source claims with file and line evidence",
   "type": "module",
@@ -14,13 +14,28 @@
     "build": "tsc",
     "test": "tsc && node --test test/*.test.mjs",
     "start": "node dist/cli.js",
-    "demo": "node dist/cli.js examples/widget"
+    "demo": "node dist/cli.js examples/widget",
+    "prepack": "tsc",
+    "bench": "tsc && node scripts/bench.mjs"
   },
   "devDependencies": {
     "@types/node": "22.18.6"
   },
   "dependencies": {
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "smol-toml": "1.9.1"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "files": [
+    "dist/*.js",
+    "demo.html",
+    "docs/preview.svg"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Caido2089/opensource-check.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Caido2089/opensource-check/issues"
+  }
 }
