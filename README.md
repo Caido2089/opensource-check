@@ -106,17 +106,46 @@ Without a matching lock the npm inventory is direct only. Python requirements su
 
 Local scans read up to 500 matching files without network access. Remote scans read up to 40 candidates using public requests to api.github.com and raw.githubusercontent.com. They resolve HEAD once and link to that commit. A truncated GitHub tree stops the scan. Use a local checkout for large or private repositories.
 
-Root manifests and documentation take priority. File size limits are 256 KiB and 4 MiB for npm locks. Symlinks, common build folders and local .env files are excluded, except .env.example. See [selection rules](src/files.ts). Skipped counts apply to matching candidates beyond limits or unavailable blobs.
+Root manifests and documentation take priority. File size limits are 256 KiB and 4 MiB for supported JavaScript locks. Symlinks, common build folders and local .env files are excluded, except .env.example. See [selection rules](src/files.ts). Skipped counts apply to matching candidates beyond limits or unavailable blobs.
+
+## Review a project in minutes
+
+```sh
+node dist/cli.js examples/widget --summary
+node dist/cli.js examples/dependency-tree --graph > dependencies.dot
+node dist/cli.js . --sbom cyclonedx > inventory.cdx.json
+node dist/cli.js . --sbom spdx > inventory.spdx.json
+```
+
+Look at the context in JSON, HTML or Markdown. An import can exist without a call. Supported ES imports bind to their local names, including aliases. Calls inside functions are labeled deferred. Module scope and conditional labels are syntactic hints. No control flow, call graph or actual startup is inferred. Dynamic wrappers, globals and CommonJS calls may be missed. Regenerate baselines after upgrading rules.
+
+Graphviz DOT groups names across versions and shows recorded paths. Flat entries attach to the project for display. The CycloneDX 1.5 and SPDX 2.3 exports are static inventories. Check stderr for gaps. License strings are reported labels. SPDX uses NOASSERTION for unverified license expressions.
+
+Composer and Maven read simple direct declarations. Yarn Classic, pnpm modern package keys and Bun text locks provide separate flat inventories. These can overlap with npm declarations. They flag incomplete coverage and are omitted in application mode. Extra manifest references point to file start.
+
+### Optional Node observation
+
+From the checkout run `node scripts/observe.mjs trusted-local-image /app/index.js` with Docker. Use only a trusted local Linux image containing Node 22 or later. This executes the entry with a Node probe, no host mounts, disabled external networking, a read-only container root and a 15 second limit. The script prints hostnames from fetch and TCP attempts, including aborted requests. No connection success is implied. Child processes, native clients and other transports can be missed. App output can imitate events. Review hostnames before sharing. Exit 2 indicates an incomplete run. Static scans never invoke Docker.
+
+[Static checks on 34 pinned source samples](VALIDATION.md) · [Composite action](action.yml)
+
+After checkout, use the action on a trusted runner. Pin a reviewed commit in production. Strict mode fails on incomplete scans.
+
+```yaml
+- uses: Caido2089/opensource-check@main
+  with:
+    target: .
+```
 
 ## Install from a local archive
 
-Download the CLI artifact from a successful GitHub Actions run and extract the ZIP, or run `npm pack` after installing the development dependencies. In another project run `npm install --save-dev ./path/to/opensource-check-0.5.0.tgz` and use `npx --no-install opensource-check --help`. The archive contains the compiled CLI. No global installation is needed.
+Download the CLI artifact from a successful GitHub Actions run and extract the ZIP, or run `npm pack` after installing the development dependencies. In another project run `npm install --save-dev ./path/to/opensource-check-0.6.0.tgz` and use `npx --no-install opensource-check --help`. The archive contains the compiled CLI. No global installation is needed.
 
 ## Contributing
 
-Run `npm test` before submitting a change. Include a small regression fixture, the expected CLI status and any report changes. The workflow in [.github/workflows/test.yml](.github/workflows/test.yml) runs on Windows and Linux with read-only repository permissions. Keep credentials, private paths and real customer data out of examples and issue reports.
+Run `npm test` before submitting a change. Include a small regression fixture, the expected CLI status and any report changes. The workflow in [.github/workflows/test.yml](.github/workflows/test.yml) runs on Windows, macOS and Linux with read-only repository permissions. Keep credentials, private paths and real customer data out of examples and issue reports.
 
-Version 0.5.0.
+Version 0.6.0.
 
 ## License
 

@@ -12,6 +12,7 @@ export const categories = [
   'Commercial features',
 ]
 export type Evidence = {
+  context?: string
   category: string
   signal: string
   confidence: 'high' | 'medium' | 'low'
@@ -24,6 +25,7 @@ type RecordHit = (
   signal: string,
   line: number,
   confidence: Evidence['confidence'],
+  context?: string,
 ) => void
 const key = /^(OPENAI|GEMINI|ANTHROPIC|MISTRAL|COHERE|GROQ)_API_KEY$/
 function code(input: Input, add: RecordHit) {
@@ -33,6 +35,67 @@ function code(input: Input, add: RecordHit) {
     ts.ScriptTarget.Latest,
     true,
   )
+  // Bind within one source file only. No imports are loaded from disk.
+  const bindings = new Map<ts.Node, { category: string; method?: string }>()
+  let checker: ts.TypeChecker | undefined
+  function symbol(id: ts.Identifier) {
+    checker ??= ts
+      .createProgram(
+        ['input.ts'],
+        { noLib: true, noResolve: true, allowJs: true },
+        {
+          getSourceFile: (p) => (p === 'input.ts' ? tree : undefined),
+          getDefaultLibFileName: () => '',
+          writeFile: () => {},
+          getCurrentDirectory: () => '',
+          getDirectories: () => [],
+          fileExists: (p) => p === 'input.ts',
+          readFile: () => undefined,
+          getCanonicalFileName: (p) => p,
+          useCaseSensitiveFileNames: () => true,
+          getNewLine: () => '\n',
+        },
+      )
+      .getTypeChecker()
+    return checker.getSymbolAtLocation(id)?.declarations?.[0]
+  }
+  for (const s of tree.statements) {
+    if (
+      !ts.isImportDeclaration(s) ||
+      !ts.isStringLiteral(s.moduleSpecifier) ||
+      !s.importClause ||
+      s.importClause.isTypeOnly
+    )
+      continue
+    const category = identify(s.moduleSpecifier.text)
+    if (!category) continue
+    const c = s.importClause
+    if (c.name) bindings.set(c, { category })
+    const names = c.namedBindings
+    if (names && ts.isNamespaceImport(names)) bindings.set(names, { category })
+    if (names && ts.isNamedImports(names))
+      for (const item of names.elements)
+        if (!item.isTypeOnly)
+          bindings.set(item, {
+            category,
+            method: (item.propertyName ?? item.name).text,
+          })
+  }
+  function context(n: ts.Node) {
+    let conditional = false
+    for (let p = n.parent; p; p = p.parent) {
+      if (ts.isFunctionLike(p)) return 'deferred'
+      if (
+        ts.isIfStatement(p) ||
+        ts.isConditionalExpression(p) ||
+        ts.isCaseClause(p) ||
+        (ts.isBinaryExpression(p) &&
+          ['&&', '||', '??'].includes(p.operatorToken.getText()))
+      )
+        conditional = true
+    }
+    return conditional ? 'conditional' : 'module scope'
+  }
   function visit(n: ts.Node) {
     if (ts.isTypeNode(n)) return
     const line = () =>
@@ -46,22 +109,53 @@ function code(input: Input, add: RecordHit) {
         (ts.isIdentifier(n.expression) && n.expression.text === 'require')
       )
         mod = n.arguments[0]
-      if (
-        ts.isPropertyAccessExpression(n.expression) &&
-        ['posthog.init', 'Sentry.init', 'analytics.track'].includes(
-          n.expression.getText(tree),
+      const f = n.expression
+      const obj = ts.isPropertyAccessExpression(f) ? f.expression : f
+      if (ts.isIdentifier(obj) && bindings.size) {
+        const decl = symbol(obj)
+        const binding = decl && bindings.get(decl)
+        const method = ts.isPropertyAccessExpression(f)
+          ? f.name.text
+          : binding?.method
+        if (
+          binding &&
+          method &&
+          [
+            'init',
+            'track',
+            'capture',
+            'captureException',
+            'identify',
+            'create',
+          ].includes(method)
         )
-      )
-        add('Telemetry', 'SDK call in source', line(), 'high')
+          add(
+            binding.category,
+            'SDK call: ' + method + ' (' + context(n) + ')',
+            line(),
+            'high',
+            context(n),
+          )
+      }
     }
     if (mod && ts.isStringLiteral(mod)) {
+      if (
+        ts.isImportDeclaration(n) &&
+        n.importClause &&
+        !n.importClause.name &&
+        n.importClause.namedBindings &&
+        ts.isNamedImports(n.importClause.namedBindings) &&
+        n.importClause.namedBindings.elements.length &&
+        n.importClause.namedBindings.elements.every((e) => e.isTypeOnly)
+      )
+        return
       const name = mod.text
         .split('/')
         .slice(0, mod.text.startsWith('@') ? 2 : 1)
         .join('/')
       const category = identify(name)
       if (category && /^[\w@./-]{1,120}$/.test(name))
-        add(category, 'Import: ' + name, line(), 'high')
+        add(category, 'Import: ' + name, line(), 'high', 'import')
     }
     if (ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) {
       const name = ts.isPropertyAccessExpression(n)
@@ -75,7 +169,13 @@ function code(input: Input, add: RecordHit) {
           n.expression.getText(tree),
         )
       )
-        add('External API', 'Environment access: ' + name, line(), 'high')
+        add(
+          'External API',
+          'Environment access: ' + name,
+          line(),
+          'high',
+          context(n),
+        )
     }
     ts.forEachChild(n, visit)
   }
@@ -113,11 +213,14 @@ export function analyze(files: Input[], base = '', application = false) {
   const seen = new Set<string>()
   const recorder =
     (file: string): RecordHit =>
-    (category, signal, line, confidence) => {
+    (category, signal, line, confidence, context) => {
       const id = JSON.stringify([file, category, signal])
       if (seen.has(id)) return
       seen.add(id)
       findings.push({
+        context:
+          context ??
+          (/(?:readme|\.md$)/i.test(file) ? 'documentation' : 'declaration'),
         category,
         signal,
         confidence,
@@ -136,6 +239,7 @@ export function analyze(files: Input[], base = '', application = false) {
           d.name,
         d.line,
         'medium',
+        d.scope.includes('dev') ? 'development dependency' : 'dependency',
       )
   }
   for (const input of files) {
@@ -242,6 +346,8 @@ export function markdown(items: Evidence[], count: number, skipped: number) {
           m.signal +
           ' | ' +
           m.confidence +
+          ' · ' +
+          m.context +
           ' | [' +
           encodePath(m.file) +
           ':' +

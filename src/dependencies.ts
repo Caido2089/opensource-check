@@ -1,3 +1,4 @@
+import { extra } from './extra.js'
 import { otherManifests } from './ecosystems.js'
 import ts from 'typescript'
 import type { Input } from './files.js'
@@ -187,6 +188,7 @@ export function inventory(files: Input[], application = false) {
         })
     }
   }
+  extra(files, dependencies, warnings, application)
   otherManifests(files, dependencies, warnings)
   return {
     dependencies: application

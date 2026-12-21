@@ -6,7 +6,7 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         node: [22, 24]
     runs-on: ${{ matrix.os }}
     steps:
@@ -17,6 +17,12 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Check isolated Node observation
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: |
+          docker build -t osc-fixture -f test/Dockerfile test
+          node scripts/observe.mjs osc-fixture /example.mjs > "$RUNNER_TEMP/hosts.json"
+          grep 'example.invalid' "$RUNNER_TEMP/hosts.json"
       - name: Smoke test the installable archive
         shell: bash
         run: |

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { graph, sbom, summary } from './export.js'
 import { review, advice, fieldText } from './review.js'
 import type { Dependency } from './dependencies.js'
 import { compare, readBaseline } from './baseline.js'
@@ -11,6 +12,9 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      sbom: { type: 'string' },
+      graph: { type: 'boolean' },
+      summary: { type: 'boolean' },
       json: { type: 'boolean' },
       badge: { type: 'boolean' },
       html: { type: 'boolean' },
@@ -27,12 +31,20 @@ async function main() {
   })
   if (v.help)
     return console.log(
-      'opensource-check [DIRECTORY | github.com/OWNER/REPO] [--json | --badge | --html | --terminal] [--fail-on "Telemetry,External API"] [--strict] [--application] [--baseline report.json] [--fail-on-new-dependency] [--fail-on-license-change] [--min-confidence low|medium|high]\nCategories: ' +
+      'opensource-check [DIRECTORY | github.com/OWNER/REPO] [--json | --badge | --html | --terminal | --graph | --summary | --sbom cyclonedx|spdx] [--fail-on "Telemetry,External API"] [--strict] [--application] [--baseline report.json] [--fail-on-new-dependency] [--fail-on-license-change] [--min-confidence low|medium|high]\nCategories: ' +
         categories.join(', '),
     )
   if (
     positionals.length > 1 ||
-    [v.json, v.badge, v.html, v.terminal].filter(Boolean).length > 1
+    [
+      v.json,
+      v.badge,
+      v.html,
+      v.terminal,
+      v.graph,
+      v.summary,
+      v.sbom !== undefined,
+    ].filter(Boolean).length > 1
   )
     throw Error('Use one target and one output format. See --help.')
   const policy =
@@ -100,7 +112,24 @@ async function main() {
   const loc = (file: string, line: number) => plain(file) + ':' + line
   const chain = (d: (typeof dependencies)[number]) =>
     [...d.via, d.name].join(' → ')
-  if (v.json)
+  if (v.sbom !== undefined || v.graph) {
+    for (const w of warnings) console.error(plain(w))
+    if (skipped) console.error(skipped + ' files skipped')
+    console.log(
+      v.graph
+        ? graph(dependencies)
+        : JSON.stringify(sbom(v.sbom!, dependencies, complete), null, 2),
+    )
+  } else if (v.summary) {
+    console.log(
+      summary(findings) +
+        '\n' +
+        (complete ? '' : 'Partial coverage. ') +
+        total +
+        ' policy matches. Runtime requirements unverified.',
+    )
+    for (const w of warnings) console.log(plain(w))
+  } else if (v.json)
     console.log(
       JSON.stringify(
         {
@@ -126,7 +155,7 @@ async function main() {
       changed: fresh.has(f),
       blocked: violations.has(f),
       title: (fresh.has(f) ? 'NEW · ' : '') + f.signal,
-      detail: 'Evidence confidence: ' + f.confidence,
+      detail: f.context + ' · Evidence confidence: ' + f.confidence,
       location: loc(f.file, f.line),
       link: f.link,
       tone: violations.has(f) ? 'warn' : 'neutral',

@@ -1,0 +1,19 @@
+name: opensource-check
+description: Run the CLI from a trusted checkout
+inputs:
+  target:
+    description: Project-relative path
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        npm ci --prefix "$GITHUB_ACTION_PATH" --ignore-scripts --no-audit --no-fund
+        npm run build --prefix "$GITHUB_ACTION_PATH"
+        node "$GITHUB_ACTION_PATH/dist/cli.js" --summary --strict -- "$TARGET"

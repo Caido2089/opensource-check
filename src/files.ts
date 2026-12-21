@@ -3,7 +3,9 @@ import { join } from 'node:path'
 
 const maxBytes = 256 * 1024
 const maxFile = (path: string) =>
-  path.endsWith('package-lock.json') ? 4 * 1024 * 1024 : maxBytes
+  /(package-lock.json|yarn.lock|pnpm-lock.yaml|bun.lock)$/.test(path)
+    ? 4 * 1024 * 1024
+    : maxBytes
 const ignored =
   /^(?:\.git|node_modules|dist|build|coverage|vendor|\.next|\.venv|target|__pycache__)$/i
 export function wanted(path: string, application = false) {
@@ -24,12 +26,12 @@ export function wanted(path: string, application = false) {
     (name.startsWith('.env') && name !== '.env.example')
   )
     return false
-  return /^(readme|license|licence|copying)(\..*)?$|^(package(?:-lock)?\.json|pyproject\.toml|cargo\.toml|go\.mod|requirements\.txt|dockerfile|\.env\.example|(?:docker-)?compose[\w.-]*\.ya?ml)$|(?<!\.min)\.(?:[cm]?[jt]sx?|py|go|rs|md)$/i.test(
+  return /^(readme|license|licence|copying)(\..*)?$|^(package(?:-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|pom\.xml|composer\.json|pyproject\.toml|cargo\.toml|go\.mod|requirements\.txt|dockerfile|\.env\.example|(?:docker-)?compose[\w.-]*\.ya?ml)$|(?<!\.min)\.(?:[cm]?[jt]sx?|py|go|rs|md)$/i.test(
     name,
   )
 }
 const priority = (p: string) =>
-  /^(readme|license|licence|copying|package(?:-lock)?\.json|docker|compose|\.env\.example|pyproject|cargo\.toml|go\.mod|requirements)/i.test(
+  /^(readme|license|licence|copying|package(?:-lock)?\.json|docker|compose|\.env\.example|yarn|pnpm|bun\.lock|pom\.xml|composer|pyproject|cargo\.toml|go\.mod|requirements)/i.test(
     p,
   )
     ? 0
